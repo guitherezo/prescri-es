@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prescrição Rápida - Plantão</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --border: #e5e7eb;
+      --danger: #dc2626;
+      --success: #16a34a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 18px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    header p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 17px;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 13px;
+      margin: 12px 0 6px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 15px;
+      background: white;
+      color: var(--text);
+    }
+
+    textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--primary);
+      color: white;
+    }
+
+    button:hover { background: var(--primary-dark); }
+
+    button.secondary {
+      background: #e5e7eb;
+      color: var(--text);
+    }
+
+    button.secondary:hover { background: #d1d5db; }
+
+    button.danger {
+      background: var(--danger);
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .preset {
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    .prescription-output {
+      white-space: pre-wrap;
+      background: #f9fafb;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      min-height: 420px;
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.45;
+    }
+
+    .notice {
+      font-size: 12px;
+      color: var(--muted);
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 12px;
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    .history-card {
+      grid-column: 1 / -1;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .history-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #f9fafb;
+    }
+
+    .history-item strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .history-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 820px) {
+      main {
+        grid-template-columns: 1fr;
+        padding: 12px;
+      }
+
+      .row, .preset-grid {
+        grid-template-columns: 1fr;
+      }
+
+      header h1 { font-size: 18px; }
+    }
+
+    @media print {
+      header, .form-card, .actions, .notice, .small, .history-card { display: none !important; }
+      main { display: block; padding: 0; max-width: none; }
+      .card { box-shadow: none; border: none; padding: 0; }
+      .prescription-output { border: none; min-height: auto; font-size: 14px; }
+      body { background: white; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Prescrição Rápida - Plantão</h1>
+    <p>Frontend estático para montar, copiar, imprimir e salvar prescrições localmente.</p>
+  </header>
+
+  <main>
+    <section class="card form-card">
+      <h2>Dados do paciente</h2>
+
+      <label for="paciente">Nome do paciente</label>
+      <input id="paciente" placeholder="Ex: Maria Silva" />
+
+      <div class="row">
+        <div>
+          <label for="idade">Idade</label>
+          <input id="idade" placeholder="Ex: 42 anos" />
+        </div>
+        <div>
+          <label for="data">Data</label>
+          <input id="data" type="date" />
+        </div>
+      </div>
+
+      <label for="alergias">Alergias / observações importantes</label>
+      <textarea id="alergias" placeholder="Ex: alergia a dipirona; HAS; DRC; gestante..."></textarea>
+
+      <h2 style="margin-top: 20px;">Adicionar medicamento</h2>
+
+      <label for="medicamento">Medicamento</label>
+      <input id="medicamento" placeholder="Ex: Dipirona" />
+
+      <div class="row">
+        <div>
+          <label for="dose">Dose / apresentação</label>
+          <input id="dose" placeholder="Ex: 500 mg" />
+        </div>
+        <div>
+          <label for="via">Via</label>
+          <select id="via">
+            <option value="VO">VO</option>
+            <option value="EV">EV</option>
+            <option value="IM">IM</option>
+            <option value="SC">SC</option>
+            <option value="Tópico">Tópico</option>
+            <option value="Inalatória">Inalatória</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="frequencia">Frequência</label>
+          <input id="frequencia" placeholder="Ex: 6/6h, 8/8h, se dor..." />
+        </div>
+        <div>
+          <label for="duracao">Duração</label>
+          <input id="duracao" placeholder="Ex: 5 dias" />
+        </div>
+      </div>
+
+      <label for="orientacao">Orientações do item</label>
+      <textarea id="orientacao" placeholder="Ex: tomar após alimentação; não exceder dose diária..."></textarea>
+
+      <div class="actions">
+        <button onclick="adicionarMedicamento()">Adicionar item</button>
+        <button class="secondary" onclick="limparMedicamento()">Limpar item</button>
+      </div>
+
+      <h2 style="margin-top: 20px;">Modelos rápidos</h2>
+      <div class="preset-grid">
+        <button class="preset" onclick="usarModelo('Dipirona', '500 mg', 'VO', '6/6h se dor ou febre', '3 dias', 'Evitar em caso de alergia conhecida.')">Dipirona VO</button>
+        <button class="preset" onclick="usarModelo('Paracetamol', '750 mg', 'VO', '6/6h se dor ou febre', '3 dias', 'Não exceder dose diária recomendada.')">Paracetamol VO</button>
+        <button class="preset" onclick="usarModelo('Ibuprofeno', '400 mg', 'VO', '8/8h se dor', '3 dias', 'Tomar após alimentação. Evitar em DRC, gastrite importante ou anticoagulação sem avaliação médica.')">Ibuprofeno VO</button>
+        <button class="preset" onclick="usarModelo('Ondansetrona', '4 mg', 'VO', '8/8h se náuseas ou vômitos', '2 dias', 'Procurar atendimento se vômitos persistentes ou sinais de desidratação.')">Ondansetrona VO</button>
+      </div>
+
+      <label for="orientacoesGerais">Orientações gerais</label>
+      <textarea id="orientacoesGerais" placeholder="Ex: hidratação, repouso, sinais de alarme, retorno se piora..."></textarea>
+
+      <div class="actions">
+        <button onclick="finalizarPrescricao()">Finalizar e salvar</button>
+        <button class="secondary" onclick="gerarPrescricao()">Pré-visualizar</button>
+        <button class="secondary" onclick="copiarPrescricao()">Copiar</button>
+        <button class="secondary" onclick="window.print()">Imprimir / PDF</button>
+        <button class="danger" onclick="limparTudo()">Limpar tudo</button>
+      </div>
+
+      <div class="notice">
+        Atenção: este arquivo é apenas uma ferramenta de organização textual. Doses, indicações, contraindicações e condutas devem ser sempre validadas por profissional habilitado, conforme protocolo local e contexto clínico.
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Prévia da prescrição</h2>
+      <div id="saida" class="prescription-output">Preencha os campos e clique em “Pré-visualizar” ou “Finalizar e salvar”.</div>
+      <div class="small">Dica: no celular, use “Copiar” para colar em prontuário, WhatsApp institucional ou sistema do hospital.</div>
+    </section>
+
+    <section class="card history-card">
+      <h2>Prescrições realizadas</h2>
+      <div class="actions">
+        <button class="secondary" onclick="carregarHistorico()">Atualizar lista</button>
+        <button class="danger" onclick="limparHistorico()">Apagar histórico local</button>
+      </div>
+      <div class="small">As prescrições ficam salvas apenas neste navegador/dispositivo. Se trocar de celular, navegador ou limpar dados do site, o histórico pode ser perdido.</div>
+      <div id="historico" class="history-list"></div>
+    </section>
+  </main>
+
+  <script>
+    const MEDICO_NOME = 'Jefferson Fagundes';
+    const MEDICO_CRM = 'Médico CRM 281213';
+    const STORAGE_KEY = 'prescricoes_plantao_historico_v1';
+    const medicamentos = [];
+
+    function hojeISO() {
+      const hoje = new Date();
+      const offset = hoje.getTimezoneOffset();
+      const localDate = new Date(hoje.getTime() - offset * 60000);
+      return localDate.toISOString().split('T')[0];
+    }
+
+    document.getElementById('data').value = hojeISO();
+
+    function valor(id) {
+      return document.getElementById(id).value.trim();
+    }
+
+    function usarModelo(medicamento, dose, via, frequencia, duracao, orientacao) {
+      document.getElementById('medicamento').value = medicamento;
+      document.getElementById('dose').value = dose;
+      document.getElementById('via').value = via;
+      document.getElementById('frequencia').value = frequencia;
+      document.getElementById('duracao').value = duracao;
+      document.getElementById('orientacao').value = orientacao;
+    }
+
+    function adicionarMedicamento() {
+      const item = {
+        medicamento: valor('medicamento'),
+        dose: valor('dose'),
+        via: valor('via'),
+        frequencia: valor('frequencia'),
+        duracao: valor('duracao'),
+        orientacao: valor('orientacao')
+      };
+
+      if (!item.medicamento) {
+        alert('Informe pelo menos o nome do medicamento.');
+        return;
+      }
+
+      medicamentos.push(item);
+      limparMedicamento();
+      gerarPrescricao();
+    }
+
+    function limparMedicamento() {
+      document.getElementById('medicamento').value = '';
+      document.getElementById('dose').value = '';
+      document.getElementById('via').value = 'VO';
+      document.getElementById('frequencia').value = '';
+      document.getElementById('duracao').value = '';
+      document.getElementById('orientacao').value = '';
+    }
+
+    function formatarData(dataISO) {
+      if (!dataISO) return '';
+      const [ano, mes, dia] = dataISO.split('-');
+      return `${dia}/${mes}/${ano}`;
+    }
+
+    function gerarTextoPrescricao() {
+      const paciente = valor('paciente') || 'Não informado';
+      const idade = valor('idade') || 'Não informada';
+      const data = formatarData(valor('data')) || 'Não informada';
+      const alergias = valor('alergias') || 'Não informado';
+      const orientacoesGerais = valor('orientacoesGerais');
+
+      let texto = '';
+      texto += 'PRESCRIÇÃO MÉDICA\n\n';
+      texto += `Paciente: ${paciente}\n`;
+      texto += `Idade: ${idade}\n`;
+      texto += `Data: ${data}\n`;
+      texto += `Alergias / observações: ${alergias}\n`;
+      texto += '\nMEDICAÇÕES:\n';
+
+      if (medicamentos.length === 0) {
+        texto += 'Nenhum medicamento adicionado.\n';
+      } else {
+        medicamentos.forEach((item, index) => {
+          texto += `\n${index + 1}. ${item.medicamento}`;
+          if (item.dose) texto += ` - ${item.dose}`;
+          if (item.via) texto += ` - ${item.via}`;
+          if (item.frequencia) texto += ` - ${item.frequencia}`;
+          if (item.duracao) texto += ` - por ${item.duracao}`;
+          texto += '.';
+          if (item.orientacao) texto += `\n   Orientação: ${item.orientacao}`;
+          texto += '\n';
+        });
+      }
+
+      if (orientacoesGerais) {
+        texto += '\nORIENTAÇÕES GERAIS:\n';
+        texto += `${orientacoesGerais}\n`;
+      }
+
+      texto += '\n____________________________________\n';
+      texto += `${MEDICO_NOME}\n`;
+      texto += `${MEDICO_CRM}\n`;
+
+      return texto;
+    }
+
+    function gerarPrescricao() {
+      const texto = gerarTextoPrescricao();
+      document.getElementById('saida').textContent = texto;
+      return texto;
+    }
+
+    function obterHistorico() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function salvarHistorico(registro) {
+      const historico = obterHistorico();
+      historico.unshift(registro);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(historico));
+    }
+
+    function finalizarPrescricao() {
+      const texto = gerarPrescricao();
+      const paciente = valor('paciente') || 'Não informado';
+      const data = formatarData(valor('data')) || 'Não informada';
+
+      salvarHistorico({
+        id: Date.now(),
+        paciente,
+        data,
+        criadoEm: new Date().toLocaleString('pt-BR'),
+        texto
+      });
+
+      carregarHistorico();
+      alert('Prescrição finalizada e salva no histórico local.');
+    }
+
+    function carregarHistorico() {
+      const historico = obterHistorico();
+      const container = document.getElementById('historico');
+
+      if (historico.length === 0) {
+        container.innerHTML = '<div class="small">Nenhuma prescrição salva ainda.</div>';
+        return;
+      }
+
+      container.innerHTML = historico.map((item, index) => `
+        <div class="history-item">
+          <strong>${index + 1}. ${escapeHTML(item.paciente)}</strong>
+          <div class="history-meta">Data da prescrição: ${escapeHTML(item.data)} | Salva em: ${escapeHTML(item.criadoEm)}</div>
+          <div class="actions">
+            <button class="secondary" onclick="verPrescricao(${item.id})">Ver</button>
+            <button class="secondary" onclick="copiarPrescricaoHistorico(${item.id})">Copiar</button>
+            <button class="danger" onclick="excluirPrescricao(${item.id})">Excluir</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function verPrescricao(id) {
+      const item = obterHistorico().find(p => p.id === id);
+      if (!item) return;
+      document.getElementById('saida').textContent = item.texto;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function copiarPrescricaoHistorico(id) {
+      const item = obterHistorico().find(p => p.id === id);
+      if (!item) return;
+      try {
+        await navigator.clipboard.writeText(item.texto);
+        alert('Prescrição copiada.');
+      } catch (error) {
+        alert('Não foi possível copiar automaticamente.');
+      }
+    }
+
+    function excluirPrescricao(id) {
+      if (!confirm('Deseja excluir esta prescrição do histórico local?')) return;
+      const novoHistorico = obterHistorico().filter(p => p.id !== id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(novoHistorico));
+      carregarHistorico();
+    }
+
+    function limparHistorico() {
+      if (!confirm('Deseja apagar todo o histórico local de prescrições?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      carregarHistorico();
+    }
+
+    async function copiarPrescricao() {
+      const texto = document.getElementById('saida').textContent;
+      try {
+        await navigator.clipboard.writeText(texto);
+        alert('Prescrição copiada.');
+      } catch (error) {
+        alert('Não foi possível copiar automaticamente. Selecione o texto manualmente.');
+      }
+    }
+
+    function limparTudo() {
+      if (!confirm('Deseja limpar todos os campos e medicamentos?')) return;
+      medicamentos.length = 0;
+      document.getElementById('paciente').value = '';
+      document.getElementById('idade').value = '';
+      document.getElementById('data').value = hojeISO();
+      document.getElementById('alergias').value = '';
+      document.getElementById('orientacoesGerais').value = '';
+      limparMedicamento();
+      document.getElementById('saida').textContent = 'Preencha os campos e clique em “Pré-visualizar” ou “Finalizar e salvar”.';
+    }
+
+    function escapeHTML(texto) {
+      return String(texto)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    carregarHistorico();
+  </script>
+</body>
+</html>
